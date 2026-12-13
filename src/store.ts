@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LEVELS, ISLANDS, type Lang } from './game/levels';
+import type { Difficulty } from './game/difficulty';
 
 export interface Progress {
   lang: Lang;
@@ -10,11 +11,22 @@ export interface Progress {
   streak: { count: number; last: string };
   tourDone: boolean;
   drafts: Record<string, string>;
+  difficulty: Difficulty | null;
+  gems: number;
+  stages: Record<string, StageProgress>;
+}
+
+export interface StageProgress {
+  solved: string[];
+  cleared: boolean;
 }
 
 const KEY = 'query-quest-progress-v1';
 
 const initial = (): Progress => ({
+  difficulty: null,
+  gems: 0,
+  stages: {},
   lang: navigator.language?.startsWith('es') ? 'es' : 'en',
   sound: true,
   levels: {},
@@ -25,9 +37,9 @@ const initial = (): Progress => ({
   drafts: {},
 });
 
-function load(): Progress {
+/** Parse a saved progress string; missing fields get defaults, broken saves start fresh. */
+export function load(raw: string | null): Progress {
   try {
-    const raw = localStorage.getItem(KEY);
     if (raw) return { ...initial(), ...JSON.parse(raw) };
   } catch {
     /* fall through */
@@ -35,10 +47,29 @@ function load(): Progress {
   return initial();
 }
 
+const loadSaved = () => load(localStorage.getItem(KEY));
+
+/** Spend gems; null when there are not enough. */
+export function spend(p: Progress, n: number): Progress | null {
+  return p.gems < n ? null : { ...p, gems: p.gems - n };
+}
+
+const stageOf = (p: Progress, id: string): StageProgress => p.stages[id] ?? { solved: [], cleared: false };
+
+export function withTerminal(p: Progress, stageId: string, levelId: string): Progress {
+  const s = stageOf(p, stageId);
+  if (s.solved.includes(levelId)) return p;
+  return { ...p, stages: { ...p.stages, [stageId]: { ...s, solved: [...s.solved, levelId] } } };
+}
+
+export function withStageCleared(p: Progress, stageId: string): Progress {
+  return { ...p, stages: { ...p.stages, [stageId]: { ...stageOf(p, stageId), cleared: true } } };
+}
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function useProgress() {
-  const [p, setP] = useState<Progress>(load);
+  const [p, setP] = useState<Progress>(loadSaved);
 
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(p));
@@ -69,7 +100,22 @@ export function useProgress() {
 
   const reset = useCallback(() => setP({ ...initial(), lang: p.lang, sound: p.sound, tourDone: true }), [p.lang, p.sound]);
 
-  return { p, update, completeLevel, completeQuiz, reset };
+  const setDifficulty = useCallback((difficulty: Difficulty) => setP((prev) => ({ ...prev, difficulty })), []);
+  const addGems = useCallback((n: number) => setP((prev) => ({ ...prev, gems: prev.gems + n })), []);
+  /** Spend gems if there are enough; returns whether it happened. */
+  const spendGems = useCallback(
+    (n: number): boolean => {
+      const next = spend(p, n);
+      if (!next) return false;
+      setP((prev) => spend(prev, n) ?? prev);
+      return true;
+    },
+    [p],
+  );
+  const markTerminal = useCallback((stageId: string, levelId: string) => setP((prev) => withTerminal(prev, stageId, levelId)), []);
+  const clearStage = useCallback((stageId: string) => setP((prev) => withStageCleared(prev, stageId)), []);
+
+  return { p, update, completeLevel, completeQuiz, reset, setDifficulty, addGems, spendGems, markTerminal, clearStage };
 }
 
 export function isUnlocked(p: Progress, index: number) {
