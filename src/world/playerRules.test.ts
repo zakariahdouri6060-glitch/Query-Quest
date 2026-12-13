@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { RULES } from '../game/difficulty';
-import { startRun, step } from './playerRules';
+import { COYOTE_MS, JUMP_BUFFER_MS, shouldJump, startRun, step } from './playerRules';
 
 const easy = RULES.easy;
 const normal = RULES.normal;
@@ -52,4 +52,14 @@ test('heart pickups never go above the maximum and gems add up', () => {
 test('checkpoints only move forward', () => {
   const at20 = step(startRun(normal, 1), { t: 'checkpoint', x: 20 }, normal).s;
   expect(step(at20, { t: 'checkpoint', x: 10 }, normal).s.checkpointX).toBe(20);
+});
+
+test('a jump pressed shortly after leaving the ground still counts (coyote time)', () => {
+  expect(shouldJump({ now: 1000, lastGroundAt: 1000 - COYOTE_MS + 10, lastJumpPressAt: 1000 })).toBe(true);
+  expect(shouldJump({ now: 1000, lastGroundAt: 1000 - COYOTE_MS - 10, lastJumpPressAt: 1000 })).toBe(false);
+});
+
+test('a jump pressed just before landing fires on landing (jump buffer)', () => {
+  expect(shouldJump({ now: 1000, lastGroundAt: 1000, lastJumpPressAt: 1000 - JUMP_BUFFER_MS + 10 })).toBe(true);
+  expect(shouldJump({ now: 1000, lastGroundAt: 1000, lastJumpPressAt: 1000 - JUMP_BUFFER_MS - 10 })).toBe(false);
 });

@@ -42,3 +42,12 @@ export function step(s: RunState, e: RunEvent, rules: DifficultyRules): { s: Run
       return { s, respawn: false };
   }
 }
+
+/** Grace periods that make jumps forgiving. */
+export const COYOTE_MS = 110;
+export const JUMP_BUFFER_MS = 130;
+
+/** Jump if the press is recent and Pip was on the ground recently (coyote time + jump buffer). */
+export function shouldJump(t: { now: number; lastGroundAt: number; lastJumpPressAt: number }): boolean {
+  return t.now - t.lastJumpPressAt <= JUMP_BUFFER_MS && t.now - t.lastGroundAt <= COYOTE_MS;
+}

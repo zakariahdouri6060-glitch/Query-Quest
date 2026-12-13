@@ -1,5 +1,5 @@
 /** The cleaned art pack (public/assets/game). Paths are relative to ASSET_BASE. */
-export const ASSET_BASE = '/assets/game/';
+export const ASSET_BASE = `${import.meta.env.BASE_URL}assets/game/`;
 
 const frames = (dir: string, names: string[]) => names.map((n) => `anim/${dir}/${n}.png`);
 const numbered = (dir: string, prefix: string) => frames(dir, ['01', '02', '03', '04'].map((n) => `${prefix}-${n}`));

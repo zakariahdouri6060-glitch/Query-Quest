@@ -1461,3 +1461,6 @@ table.data {
     transition-duration: 0.001ms !important;
   }
 }
+
+.phaser-stage { width: 100%; height: 100%; }
+.phaser-stage canvas { display: block; }

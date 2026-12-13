@@ -1,7 +1,7 @@
 /** Shared physics numbers (pixels, px/s, px/s²). Stage layouts are in tiles. */
 export const TILE = 48;
 export const GRAVITY = 1400;
-export const JUMP_V = 620;
+export const JUMP_V = 680;
 export const RUN_V = 220;
 /** Widest gap and tallest step the generator may place outside a blocker. */
 export const MAX_GAP_TILES = 3;
