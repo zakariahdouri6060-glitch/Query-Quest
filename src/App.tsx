@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import { SqlEngine } from './game/engine';
 import { useProgress } from './store';
@@ -10,28 +10,26 @@ import { QuizScreen } from './components/QuizScreen';
 import { Notebook } from './components/Notebook';
 import { Sandbox } from './components/Sandbox';
 import { Pip } from './components/Mascot';
-import { GameScreen } from './components/GameScreen';
-import { stagesFor } from './world/stages';
+import { TitleScreen } from './components/TitleScreen';
+import { WorldMap } from './components/WorldMap';
+import { stageIdsOf } from './store';
+
+// Phaser is large: load the game only when a stage opens.
+const GameScreen = lazy(() => import('./components/GameScreen').then((m) => ({ default: m.GameScreen })));
 
 type Route =
+  | { name: 'title'; choose?: boolean }
+  | { name: 'world' }
   | { name: 'stage'; island: number; stage: number }
   | { name: 'map' } | { name: 'level'; index: number } | { name: 'quiz'; island: number } | { name: 'notebook' } | { name: 'sandbox'; initial?: { sql: string; db: 'aulaclic' | 'EMPRESA1' } };
 
 const engine = new SqlEngine(() => wasmUrl);
 
 export default function App() {
-  const { p, update, completeLevel, completeQuiz, reset, addGems, spendGems, markTerminal, clearStage } = useProgress();
+  const { p, update, completeLevel, completeQuiz, reset, setDifficulty, addGems, spendGems, markTerminal, clearStage } = useProgress();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [route, setRoute] = useState<Route>(() => {
-    // TEMPORARY (Task 6 check): ?play=0-1 opens a stage directly. Replaced by the title screen in Task 7.
-    const play = new URLSearchParams(location.search).get('play');
-    if (play) {
-      const [island, n] = play.split('-').map(Number);
-      return { name: 'stage', island, stage: n - 1 };
-    }
-    return { name: 'map' };
-  });
+  const [route, setRoute] = useState<Route>({ name: 'title' });
   const s = STRINGS[p.lang];
 
   useEffect(() => {
@@ -66,12 +64,15 @@ export default function App() {
     <div className="app">
       {!inLevel && (
         <nav className="nav">
-          <button className="brand" onClick={() => go({ name: 'map' })}>
+          <button className="brand" onClick={() => go({ name: 'title' })}>
             <Pip size={38} /> {s.appName}
           </button>
           <div className="nav-links">
+            <button className={route.name === 'world' ? 'on' : ''} onClick={() => go(p.difficulty ? { name: 'world' } : { name: 'title', choose: true })}>
+              🏝️ {s.play}
+            </button>
             <button className={route.name === 'map' ? 'on' : ''} onClick={() => go({ name: 'map' })}>
-              🗺️ {s.map}
+              🗺️ {s.practice}
             </button>
             <button className={route.name === 'notebook' ? 'on' : ''} onClick={() => go({ name: 'notebook' })}>
               📒 {s.notebook}
@@ -87,6 +88,9 @@ export default function App() {
                 <span className="short">{p.streak.count}</span>
               </span>
             )}
+            <button className="chip difficulty-chip" onClick={() => go({ name: 'title', choose: true })} aria-label={s.difficulty}>
+              {p.difficulty ? s.difficultyNames[p.difficulty] : s.difficulty}
+            </button>
             <span className="chip xp">⭐ {p.xp} {s.xp}</span>
             <div className="seg small" role="radiogroup" aria-label={s.language}>
               {(['en', 'es'] as const).map((l) => (
@@ -117,7 +121,29 @@ export default function App() {
           </footer>
         </>
       )}
+      {route.name === 'title' && (
+        <TitleScreen
+          key={String(route.choose)}
+          s={s}
+          difficulty={p.difficulty}
+          choose={route.choose}
+          onChoose={setDifficulty}
+          onPlay={() => go({ name: 'world' })}
+          onPractice={() => go({ name: 'map' })}
+        />
+      )}
+      {route.name === 'world' && (
+        <WorldMap p={p} s={s} lang={p.lang} onStage={(island, stage) => setRoute({ name: 'stage', island, stage })} onQuiz={(island) => setRoute({ name: 'quiz', island })} />
+      )}
       {route.name === 'stage' && (
+        <Suspense
+          fallback={
+            <div className="loading">
+              <Pip mood="think" size={110} />
+              <p>{s.loadingWorld}</p>
+            </div>
+          }
+        >
         <GameScreen
           island={route.island}
           stageIndex={route.stage}
@@ -126,13 +152,14 @@ export default function App() {
           s={s}
           lang={p.lang}
           actions={{ completeLevel, markTerminal, clearStage, addGems, spendGems, update }}
-          onWorld={() => go({ name: 'map' })}
+          onWorld={() => go({ name: 'world' })}
           onNext={() =>
-            route.stage + 1 < stagesFor(route.island).length
+            route.stage + 1 < stageIdsOf(route.island).length
               ? go({ name: 'stage', island: route.island, stage: route.stage + 1 })
               : go({ name: 'quiz', island: route.island })
           }
         />
+        </Suspense>
       )}
       {route.name === 'level' && (
         <LevelScreen
@@ -150,7 +177,7 @@ export default function App() {
         />
       )}
       {route.name === 'quiz' && (
-        <QuizScreen island={route.island} s={s} lang={p.lang} onDone={(score) => completeQuiz(route.island, score)} onBack={() => go({ name: 'map' })} />
+        <QuizScreen island={route.island} s={s} lang={p.lang} onDone={(score) => completeQuiz(route.island, score)} onBack={() => go({ name: 'world' })} />
       )}
       {route.name === 'notebook' && <Notebook p={p} s={s} lang={p.lang} onLevel={(i) => go({ name: 'level', index: i })} />}
       {route.name === 'sandbox' && <Sandbox engine={engine} s={s} lang={p.lang} initial={route.initial} />}

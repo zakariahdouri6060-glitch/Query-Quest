@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LEVELS, ISLANDS, type Lang } from './game/levels';
 import type { Difficulty } from './game/difficulty';
+import { splitLands } from './world/stages';
 
 export interface Progress {
   lang: Lang;
@@ -134,4 +135,24 @@ export function islandDone(p: Progress, island: number) {
 export function rankIndex(p: Progress) {
   if (LEVELS.every((l) => p.levels[l.id] > 0)) return ISLANDS.length;
   return ISLANDS.filter((i) => islandDone(p, i.id)).length;
+}
+
+/** Stage ids of an island, in order (`0-1`, `0-2`, …). */
+export function stageIdsOf(island: number): string[] {
+  const n = splitLands(LEVELS.filter((l) => l.island === island).length).length;
+  return Array.from({ length: n }, (_, i) => `${island}-${i + 1}`);
+}
+
+export const islandCleared = (p: Progress, island: number) => stageIdsOf(island).every((id) => p.stages[id]?.cleared);
+
+/** An island opens once the island before it has all lands cleared and its boss quiz done. */
+export function islandUnlocked(p: Progress, island: number): boolean {
+  return island === 0 || (islandCleared(p, island - 1) && (p.quizzes[island - 1] ?? 0) > 0);
+}
+
+/** Index of the first land not yet cleared (the last land when all are). */
+export function firstOpenStage(p: Progress, island: number): number {
+  const ids = stageIdsOf(island);
+  const i = ids.findIndex((id) => !p.stages[id]?.cleared);
+  return i === -1 ? ids.length - 1 : i;
 }

@@ -1645,3 +1645,191 @@ table.data {
     pointer-events: none;
   }
 }
+
+/* Title */
+.title-screen {
+  min-height: calc(100vh - 80px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.title-hero {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  max-width: 620px;
+}
+.title-pip {
+  width: 150px;
+  animation: pip-bob 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 8px 0 rgba(30, 42, 74, 0.15));
+}
+@keyframes pip-bob {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+.title-logo {
+  margin: 0;
+  display: grid;
+  line-height: 0.95;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(48px, 11vw, 92px);
+  letter-spacing: 0.02em;
+  color: var(--sea);
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--ink);
+}
+.title-tag {
+  font-size: 18px;
+  margin: 4px 0 8px;
+}
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.difficulty-modal {
+  width: min(860px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+.difficulty-cards {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.difficulty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  border: 3px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--white);
+  box-shadow: var(--lift);
+  padding: 14px 16px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.difficulty-card strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 22px;
+}
+.difficulty-card ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.difficulty-card.easy {
+  background: var(--leaf-pale);
+}
+.difficulty-card.normal {
+  background: var(--sun-pale);
+}
+.difficulty-card.hard {
+  background: var(--coral-pale);
+}
+.difficulty-card.on {
+  outline: 4px solid var(--sea);
+  outline-offset: 2px;
+}
+.difficulty-card:hover {
+  transform: translateY(-2px);
+}
+.difficulty-badge {
+  font-size: 34px;
+}
+
+/* World map */
+.world {
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.world-title {
+  font-family: var(--display);
+  text-align: center;
+  margin: 4px 0 12px;
+}
+.world-map {
+  position: relative;
+  border: 3px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--lift);
+}
+.world-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.world-pip {
+  position: absolute;
+  width: clamp(34px, 5vw, 64px);
+  transform: translate(-50%, -110%);
+  transition: left 0.85s ease-in-out, top 0.85s ease-in-out;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 0 rgba(30, 42, 74, 0.35));
+  z-index: 2;
+}
+.world-spot {
+  position: absolute;
+  transform: translate(-50%, 0);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  border: 2.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: var(--lift-sm);
+  padding: 4px 10px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  z-index: 1;
+}
+.world-spot .spot-name {
+  font-family: var(--display);
+  font-weight: 700;
+  white-space: nowrap;
+  font-size: clamp(11px, 1.5vw, 16px);
+}
+.world-spot .spot-sub {
+  font-size: clamp(10px, 1.2vw, 13px);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.world-spot:not(.locked):hover {
+  background: var(--sun-pale);
+}
+.world-spot.locked {
+  cursor: not-allowed;
+  background: #e6e8ef;
+  opacity: 0.85;
+}
+.world-spot.done {
+  background: var(--leaf-pale);
+}
+.quiz-boss {
+  display: block;
+  margin: 0 auto 8px;
+  height: 110px;
+  object-fit: contain;
+}
+.difficulty-chip {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  background: var(--sun-pale);
+}

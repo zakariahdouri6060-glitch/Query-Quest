@@ -5,6 +5,7 @@ import type { Strings } from '../i18n';
 import { sfx } from '../sound';
 import { Pip, Speech } from './Mascot';
 import { Rich, Stars } from './Rich';
+import { ASSETS, assetUrl } from '../world/assets';
 
 export function QuizScreen({ island, s, lang, onDone, onBack }: { island: number; s: Strings; lang: Lang; onDone: (score: number) => void; onBack: () => void }) {
   const qs = QUIZZES[island];
@@ -55,6 +56,7 @@ export function QuizScreen({ island, s, lang, onDone, onBack }: { island: number
       <div className="quiz-card card">
         {i === -1 && (
           <>
+            <img className="quiz-boss" src={assetUrl(ASSETS.images[`boss-${island}` as keyof typeof ASSETS.images])} alt="" />
             <Speech mood="happy">{s.quizIntro}</Speech>
             <button className="btn run big" autoFocus onClick={() => setI(0)}>
               {s.quizStart}
