@@ -12,7 +12,7 @@ import { Sandbox } from './components/Sandbox';
 import { Pip } from './components/Mascot';
 import { TitleScreen } from './components/TitleScreen';
 import { WorldMap } from './components/WorldMap';
-import { stageIdsOf } from './store';
+import { hasBossQuiz, stageIdsOf } from './store';
 
 // Phaser is large: load the game only when a stage opens.
 const GameScreen = lazy(() => import('./components/GameScreen').then((m) => ({ default: m.GameScreen })));
@@ -156,7 +156,9 @@ export default function App() {
           onNext={() =>
             route.stage + 1 < stageIdsOf(route.island).length
               ? go({ name: 'stage', island: route.island, stage: route.stage + 1 })
-              : go({ name: 'quiz', island: route.island })
+              : hasBossQuiz(route.island)
+                ? go({ name: 'quiz', island: route.island })
+                : go({ name: 'world' })
           }
         />
         </Suspense>

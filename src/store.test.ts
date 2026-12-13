@@ -33,15 +33,22 @@ test('markTerminal records a solved level once per stage', async () => {
   expect(p2.stages['0-1']).toEqual({ solved: ['s1'], cleared: false });
 });
 
-test('island 0 is always unlocked; island 1 needs both beach lands cleared and the beach quiz done', async () => {
-  const { load, islandUnlocked, withStageCleared } = await import('./store');
+test('island 0 is always unlocked; the beach has no quiz, so clearing both lands opens island 1', async () => {
+  const { load, islandUnlocked, withStageCleared, hasBossQuiz } = await import('./store');
   const fresh = load(null);
+  expect(hasBossQuiz(0)).toBe(false);
   expect(islandUnlocked(fresh, 0)).toBe(true);
   expect(islandUnlocked(fresh, 1)).toBe(false);
-  const lands = withStageCleared(withStageCleared(fresh, '0-1'), '0-2');
-  expect(islandUnlocked(lands, 1)).toBe(false);
-  expect(islandUnlocked({ ...lands, quizzes: { 0: 3 } }, 1)).toBe(true);
-  expect(islandUnlocked({ ...withStageCleared(fresh, '0-1'), quizzes: { 0: 3 } }, 1)).toBe(false);
+  expect(islandUnlocked(withStageCleared(fresh, '0-1'), 1)).toBe(false);
+  expect(islandUnlocked(withStageCleared(withStageCleared(fresh, '0-1'), '0-2'), 1)).toBe(true);
+});
+
+test('island 2 needs the lands of island 1 cleared and its boss quiz done', async () => {
+  const { load, islandUnlocked, withStageCleared, hasBossQuiz } = await import('./store');
+  expect(hasBossQuiz(1)).toBe(true);
+  const lands = ['1-1', '1-2', '1-3'].reduce((p, id) => withStageCleared(p, id), load(null));
+  expect(islandUnlocked(lands, 2)).toBe(false);
+  expect(islandUnlocked({ ...lands, quizzes: { 1: 2 } }, 2)).toBe(true);
 });
 
 test('firstOpenStage returns the first land not yet cleared, or the last one', async () => {

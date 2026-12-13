@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LEVELS, ISLANDS, type Lang } from './game/levels';
+import { LEVELS, ISLANDS, QUIZZES, type Lang } from './game/levels';
 import type { Difficulty } from './game/difficulty';
 import { splitLands } from './world/stages';
 
@@ -145,9 +145,15 @@ export function stageIdsOf(island: number): string[] {
 
 export const islandCleared = (p: Progress, island: number) => stageIdsOf(island).every((id) => p.stages[id]?.cleared);
 
-/** An island opens once the island before it has all lands cleared and its boss quiz done. */
+/** Not every island has a boss quiz (the beach has none). */
+export const hasBossQuiz = (island: number) => (QUIZZES[island]?.length ?? 0) > 0;
+
+/** Lands cleared, and the boss quiz done when the island has one. */
+export const islandComplete = (p: Progress, island: number) => islandCleared(p, island) && (!hasBossQuiz(island) || (p.quizzes[island] ?? 0) > 0);
+
+/** An island opens once the island before it is complete. */
 export function islandUnlocked(p: Progress, island: number): boolean {
-  return island === 0 || (islandCleared(p, island - 1) && (p.quizzes[island - 1] ?? 0) > 0);
+  return island === 0 || islandComplete(p, island - 1);
 }
 
 /** Index of the first land not yet cleared (the last land when all are). */

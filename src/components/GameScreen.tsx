@@ -3,7 +3,7 @@ import type { SqlEngine } from '../game/engine';
 import { RULES, TIME_BONUS_XP } from '../game/difficulty';
 import { ISLANDS, LEVELS, type Lang } from '../game/levels';
 import type { Strings } from '../i18n';
-import type { Progress } from '../store';
+import { hasBossQuiz, type Progress } from '../store';
 import { sfx } from '../sound';
 import { createBus } from '../world/bus';
 import { PhaserStage } from '../world/PhaserStage';
@@ -158,7 +158,7 @@ export function GameScreen({ island, stageIndex, engine, p, s, lang, actions, on
                 {s.map}
               </button>
               <button className="btn run" autoFocus onClick={onNext}>
-                {stageIndex + 1 < stages.length ? s.nextLand : s.bossQuiz} →
+                {stageIndex + 1 < stages.length ? s.nextLand : hasBossQuiz(island) ? s.bossQuiz : s.worldTitle} →
               </button>
             </div>
           </div>

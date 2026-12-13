@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ISLANDS, type Lang } from '../game/levels';
 import type { Strings } from '../i18n';
-import { firstOpenStage, islandCleared, islandUnlocked, stageIdsOf, type Progress } from '../store';
+import { firstOpenStage, hasBossQuiz, islandCleared, islandUnlocked, stageIdsOf, type Progress } from '../store';
 import { sfx } from '../sound';
 import { ASSETS, assetUrl } from '../world/assets';
 
@@ -33,7 +33,7 @@ export function WorldMap({ p, s, lang, onStage, onQuiz }: Props) {
     sfx.click();
     setPip(island);
     setWalking(true);
-    const target = () => (islandCleared(p, island) && !(p.quizzes[island] > 0) ? onQuiz(island) : onStage(island, firstOpenStage(p, island)));
+    const target = () => (islandCleared(p, island) && hasBossQuiz(island) && !(p.quizzes[island] > 0) ? onQuiz(island) : onStage(island, firstOpenStage(p, island)));
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(target, reduce || island === pip ? 150 : 900);
   };
@@ -53,7 +53,8 @@ export function WorldMap({ p, s, lang, onStage, onQuiz }: Props) {
           const open = islandUnlocked(p, isl.id);
           const ids = stageIdsOf(isl.id);
           const done = ids.filter((id) => p.stages[id]?.cleared).length;
-          const quizDone = (p.quizzes[isl.id] ?? 0) > 0;
+          const hasQuiz = hasBossQuiz(isl.id);
+          const quizDone = !hasQuiz || (p.quizzes[isl.id] ?? 0) > 0;
           return (
             <button
               key={isl.id}
@@ -68,7 +69,7 @@ export function WorldMap({ p, s, lang, onStage, onQuiz }: Props) {
               </span>
               <span className="spot-sub">
                 {open ? (done === ids.length && !quizDone ? `⚔️ ${s.bossQuiz}` : s.landsCleared(done, ids.length)) : s.locked}
-                {quizDone && ' · ⭐'}
+                {hasQuiz && quizDone && ' · ⭐'}
               </span>
             </button>
           );
