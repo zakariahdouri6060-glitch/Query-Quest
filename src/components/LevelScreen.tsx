@@ -12,6 +12,7 @@ import { SqlEditor, type SqlEditorHandle } from './SqlEditor';
 import { DataTable, PlanView } from './Results';
 import { Tour } from './Tour';
 import { TIME_BONUS_XP, timerOutcome, type DifficultyRules } from '../game/difficulty';
+import type { TerminalVisit } from '../game/terminalMemory';
 
 interface Props {
   index: number;
@@ -33,6 +34,9 @@ export interface TerminalMode {
   rules: DifficultyRules;
   gems: number;
   onSpendGems: (n: number) => boolean;
+  /** Hints already bought and when this terminal was first opened, kept across reopenings. */
+  visit?: TerminalVisit;
+  onHints?: (hints: number) => void;
   /** Called from the win card; `bonus` is true when the Hard timer was beaten. */
   onSolved: (stars: number, bonus: boolean) => void;
   onClose: () => void;
@@ -46,7 +50,7 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
   const islandLevels = LEVELS.filter((l) => l.island === level.island);
   const [sql, setSql] = useState(p.drafts[level.id] ?? level.starter);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [hints, setHints] = useState(0);
+  const [hints, setHints] = useState(terminal?.visit?.hints ?? 0);
   const [confirmSolution, setConfirmSolution] = useState(false);
   const [tab, setTab] = useState<'learn' | 'tables' | 'hints'>('learn');
   const [view, setView] = useState<'mine' | 'target'>('target');
@@ -58,7 +62,7 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
   const rules = terminal?.rules;
   const hintSteps = rules?.hintSteps ?? 3;
   const hintCost = rules?.hintGemCost ?? 0;
-  const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [startedAt, setStartedAt] = useState(() => terminal?.visit?.startedAt ?? Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [bonus, setBonus] = useState(false);
   useEffect(() => {
@@ -72,13 +76,13 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
   useEffect(() => {
     setSql(p.drafts[level.id] ?? level.starter);
     setVerdict(null);
-    setHints(0);
+    setHints(terminal?.visit?.hints ?? 0);
     setConfirmSolution(false);
     setTab('learn');
     setView('target');
     setWin(null);
     setMascot(null);
-    setStartedAt(Date.now());
+    setStartedAt(terminal?.visit?.startedAt ?? Date.now());
     setBonus(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level.id]);
@@ -153,12 +157,15 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
   const revealHint = () => {
     if (!pay()) return;
     sfx.click();
-    setHints((h) => Math.min(2, h + 1));
+    const next = Math.min(2, hints + 1);
+    setHints(next);
+    terminal?.onHints?.(next);
   };
   const revealSolution = () => {
     if (!pay()) return;
     sfx.click();
     setHints(3);
+    terminal?.onHints?.(3);
     setConfirmSolution(false);
   };
   const costLabel = terminal && hintCost > 0 ? (canPay ? ` · ${s.hintCost(hintCost)}` : '') : '';

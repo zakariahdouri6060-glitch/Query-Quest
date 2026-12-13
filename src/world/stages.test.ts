@@ -3,6 +3,7 @@ import { LEVELS } from '../game/levels';
 import { effectFor, firstKeyword } from './effects';
 import { stagesFor, type StageDef } from './stages';
 import { GRAVITY, JUMP_V, MAX_GAP_TILES, MAX_STEP_TILES, RUN_V, TILE } from './physics';
+import { COYOTE_MS } from './playerRules';
 
 const byId = (id: string) => LEVELS.find((l) => l.id === id)!;
 const all = () => [0, 1, 2, 3, 4, 5].flatMap(stagesFor);
@@ -107,3 +108,36 @@ function blockerSpan(b: StageDef['terminals'][number]['blocker']): [number, numb
       return [b.x, b.x + 1];
   }
 }
+
+describe('blockers cannot be skipped', () => {
+  // Longest same-height jump: full airtime at run speed, plus the coyote window
+  // spent running off the edge, plus Pip's body width (only an overlap is needed).
+  const BODY_W = 26;
+  const reachPx = RUN_V * (COYOTE_MS / 1000 + (2 * JUMP_V) / GRAVITY) + BODY_W;
+  const jumpHeightPx = (JUMP_V * JUMP_V) / (2 * GRAVITY);
+  const MARGIN = 24;
+
+  test('gap and ghost-platform blockers are wider than Pip can jump', () => {
+    for (const s of all()) {
+      for (const t of s.terminals) {
+        const b = t.blocker;
+        if (b.type !== 'gap' && b.type !== 'ghost-platforms') continue;
+        const start = b.type === 'gap' ? b.x : b.platforms[0].x - 1;
+        const far = s.ground.find((g) => g.x > start)!;
+        expect((far.x - start) * TILE, `${s.id} ${t.levelId}`).toBeGreaterThan(reachPx + MARGIN);
+      }
+    }
+  });
+
+  test('ledge blockers are taller than Pip can jump', () => {
+    for (const s of all()) {
+      for (const t of s.terminals) {
+        if (t.blocker.type !== 'ledge') continue;
+        const bx = t.blocker.x;
+        const below = s.ground.find((g) => g.x + g.w === bx)!;
+        const above = s.ground.find((g) => g.x === bx)!;
+        expect((above.h - below.h) * TILE, `${s.id} ${t.levelId}`).toBeGreaterThan(jumpHeightPx + MARGIN);
+      }
+    }
+  });
+});

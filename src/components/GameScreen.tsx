@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SqlEngine } from '../game/engine';
 import { RULES, TIME_BONUS_XP } from '../game/difficulty';
+import { openVisit, withHints, type TerminalMemory } from '../game/terminalMemory';
 import { ISLANDS, LEVELS, type Lang } from '../game/levels';
 import type { Strings } from '../i18n';
 import { hasBossQuiz, type Progress } from '../store';
@@ -48,6 +49,8 @@ export function GameScreen({ island, stageIndex, engine, p, s, lang, actions, on
   const [paused, setPaused] = useState(false);
   const [cleared, setCleared] = useState(false);
   const lastGems = useRef(0);
+  // Bought hints and the Hard timer survive closing and reopening a terminal during this stage visit.
+  const memory = useRef<TerminalMemory>({});
   const act = useRef(actions);
   act.current = actions;
 
@@ -56,6 +59,7 @@ export function GameScreen({ island, stageIndex, engine, p, s, lang, actions, on
     setCleared(false);
     setTerminalLevel(null);
     lastGems.current = 0;
+    memory.current = {};
   }, [stage.id]);
 
   useEffect(() => {
@@ -71,6 +75,7 @@ export function GameScreen({ island, stageIndex, engine, p, s, lang, actions, on
     };
     const onTerminal = (e: { levelId: string }) => {
       sfx.click();
+      memory.current = openVisit(memory.current, e.levelId, Date.now())[0];
       setTerminalLevel(e.levelId);
     };
     const onExit = () => {
@@ -189,6 +194,10 @@ export function GameScreen({ island, stageIndex, engine, p, s, lang, actions, on
               rules,
               gems: p.gems,
               onSpendGems: actions.spendGems,
+              visit: memory.current[terminalLevel!],
+              onHints: (n) => {
+                memory.current = withHints(memory.current, terminalLevel!, n);
+              },
               onSolved: (_stars, bonus) => {
                 if (bonus) actions.update((x) => ({ ...x, xp: x.xp + TIME_BONUS_XP }));
                 closeTerminal();

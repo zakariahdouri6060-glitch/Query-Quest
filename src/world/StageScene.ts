@@ -113,6 +113,8 @@ export class StageScene extends Phaser.Scene {
     const pb = this.player.body;
     pb.setSize(this.player.width * 0.55, this.player.height * 0.85).setOffset(this.player.width * 0.22, this.player.height * 0.12);
     pb.setMaxVelocityY(1100);
+    // Stage edges are walls; the open bottom (checkCollision.down = false) still lets Pip fall into pits.
+    this.player.setCollideWorldBounds(true);
     this.player.setDepth(10);
     this.player.play('pip-idle');
 

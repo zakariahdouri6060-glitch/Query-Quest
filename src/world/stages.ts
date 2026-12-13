@@ -117,8 +117,8 @@ function buildStage(island: number, n: number, levelIds: string[]): StageDef {
         x += 6;
         break;
       case 'bridge':
-        blocker = { type: 'gap', x: bx, w: 5 };
-        x += 5;
+        blocker = { type: 'gap', x: bx, w: 7 };
+        x += 7;
         break;
       case 'raise':
         blocker = { type: 'ledge', x: bx, h: 4 };
