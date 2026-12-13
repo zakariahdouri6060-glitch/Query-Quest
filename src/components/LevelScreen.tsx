@@ -11,6 +11,7 @@ import { Rich, Stars } from './Rich';
 import { SqlEditor, type SqlEditorHandle } from './SqlEditor';
 import { DataTable, PlanView } from './Results';
 import { Tour } from './Tour';
+import { TIME_BONUS_XP, timerOutcome, type DifficultyRules } from '../game/difficulty';
 
 interface Props {
   index: number;
@@ -24,11 +25,22 @@ interface Props {
   onDraft: (id: string, sql: string) => void;
   onTourDone: () => void;
   onTryExample: (sql: string, db: 'aulaclic' | 'EMPRESA1') => void;
+  /** Set when the level is opened from a terminal inside a stage. */
+  terminal?: TerminalMode;
+}
+
+export interface TerminalMode {
+  rules: DifficultyRules;
+  gems: number;
+  onSpendGems: (n: number) => boolean;
+  /** Called from the win card; `bonus` is true when the Hard timer was beaten. */
+  onSolved: (stars: number, bonus: boolean) => void;
+  onClose: () => void;
 }
 
 const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 
-export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplete, onDraft, onTourDone, onTryExample }: Props) {
+export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplete, onDraft, onTourDone, onTryExample, terminal }: Props) {
   const level = LEVELS[index];
   const island = ISLANDS[level.island];
   const islandLevels = LEVELS.filter((l) => l.island === level.island);
@@ -43,6 +55,18 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
   const [busy, setBusy] = useState(false);
   const editor = useRef<SqlEditorHandle>(null);
   const [showTour, setShowTour] = useState(!p.tourDone && index === 0);
+  const rules = terminal?.rules;
+  const hintSteps = rules?.hintSteps ?? 3;
+  const hintCost = rules?.hintGemCost ?? 0;
+  const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const [bonus, setBonus] = useState(false);
+  useEffect(() => {
+    if (!rules?.timerSec || win) return;
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [rules?.timerSec, win]);
+  const secondsLeft = rules?.timerSec ? Math.max(0, Math.ceil(rules.timerSec - (now - startedAt) / 1000)) : null;
 
   // reset per level
   useEffect(() => {
@@ -54,6 +78,8 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
     setView('target');
     setWin(null);
     setMascot(null);
+    setStartedAt(Date.now());
+    setBonus(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level.id]);
 
@@ -86,13 +112,15 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
     if (busy || !sql.trim()) return;
     setBusy(true);
     sfx.run();
-    const v = judge(engine, level, sql, lang, level.tables);
+    const v = judge(engine, level, sql, lang, level.tables, { trapMode: rules?.trapMode });
     setVerdict(v);
     setBusy(false);
     if (v.status === 'pass') {
       setView('mine');
       const stars = hints >= 3 ? 1 : hints > 0 ? 2 : 3;
-      const xp = onComplete(level.id, stars);
+      const t = timerOutcome((Date.now() - startedAt) / 1000, rules?.timerSec ?? null);
+      setBonus(t.bonus);
+      const xp = onComplete(level.id, stars) + (t.bonus ? TIME_BONUS_XP : 0);
       setMascot({ mood: 'wow', text: pick(s.mascotPass) });
       sfx.pass();
       setTimeout(() => {
@@ -119,15 +147,21 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
     onDraft(level.id, v);
   };
 
+  /** Hints may cost gems in a stage; returns false (and does nothing) when the player can't pay. */
+  const pay = () => !terminal || hintCost === 0 || terminal.onSpendGems(hintCost);
+  const canPay = !terminal || hintCost === 0 || terminal.gems >= hintCost;
   const revealHint = () => {
+    if (!pay()) return;
     sfx.click();
     setHints((h) => Math.min(2, h + 1));
   };
   const revealSolution = () => {
+    if (!pay()) return;
     sfx.click();
     setHints(3);
     setConfirmSolution(false);
   };
+  const costLabel = terminal && hintCost > 0 ? (canPay ? ` · ${s.hintCost(hintCost)}` : '') : '';
 
   const isState = level.check.type === 'state';
   const isPlan = level.check.type === 'plan' || level.check.type === 'explain';
@@ -137,14 +171,14 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
   return (
     <div className="level-screen" style={{ ['--island' as string]: island.color }}>
       <header className="level-top">
-        <button className="btn ghost" onClick={onBack}>
-          ← {s.map}
+        <button className="btn ghost" onClick={terminal ? terminal.onClose : onBack}>
+          ← {terminal ? s.backToIsland : s.map}
         </button>
         <div className="level-crumb">
           <span className="island-chip">
             {island.emoji} {island.name[lang]}
           </span>
-          <div className="level-dots" aria-label={s.progressLabel(islandLevels.filter((l) => p.levels[l.id]).length, islandLevels.length)}>
+          {!terminal && <div className="level-dots" aria-label={s.progressLabel(islandLevels.filter((l) => p.levels[l.id]).length, islandLevels.length)}>
             {islandLevels.map((l) => {
               const i = LEVELS.indexOf(l);
               const unlocked = i === 0 || (p.levels[LEVELS[i - 1].id] ?? 0) > 0;
@@ -158,8 +192,14 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
                 />
               );
             })}
-          </div>
+          </div>}
         </div>
+        {secondsLeft !== null && (
+          <div className={`chip timer ${secondsLeft === 0 ? 'out' : ''}`} role="timer" aria-label={s.timeLeft}>
+            ⏱ {secondsLeft > 0 ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}` : s.timeUp}
+          </div>
+        )}
+        {terminal && <div className="chip gems">💎 {terminal.gems}</div>}
         <div className="top-xp">
           ⭐ {p.xp} {s.xp}
         </div>
@@ -203,9 +243,11 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
                 <div className="example">
                   <div className="example-label">{s.example}</div>
                   <pre>{level.lesson.example}</pre>
-                  <button className="link" onClick={() => onTryExample(level.lesson.example, level.db)}>
-                    {s.tryExample}
-                  </button>
+                  {!terminal && (
+                    <button className="link" onClick={() => onTryExample(level.lesson.example, level.db)}>
+                      {s.tryExample}
+                    </button>
+                  )}
                 </div>
                 {level.lesson.tip && (
                   <div className="tip">
@@ -239,14 +281,14 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
                     ) : null
                   )}
                 </ol>
-                {hints < 2 && (
-                  <button className="btn soft" onClick={revealHint}>
-                    💡 {s.showHint} {hints + 1}
+                {hints < Math.min(2, hintSteps) && (
+                  <button className="btn soft" onClick={revealHint} disabled={!canPay}>
+                    💡 {canPay ? `${s.showHint} ${hints + 1}${costLabel}` : s.needGems(hintCost)}
                   </button>
                 )}
-                {hints === 2 && !confirmSolution && (
-                  <button className="btn soft" onClick={() => setConfirmSolution(true)}>
-                    🔑 {s.showSolution}
+                {hintSteps >= 3 && hints === 2 && !confirmSolution && (
+                  <button className="btn soft" onClick={() => setConfirmSolution(true)} disabled={!canPay}>
+                    🔑 {canPay ? `${s.showSolution}${costLabel}` : s.needGems(hintCost)}
                   </button>
                 )}
                 {confirmSolution && (
@@ -338,6 +380,7 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
               <Stars n={win.stars} size={44} />
             </div>
             {win.xp > 0 && <div className="xp-pop">{s.xpGained(win.xp)}</div>}
+            {bonus && <div className="xp-pop bonus">⏱ {s.timeBonus(TIME_BONUS_XP)}</div>}
             <div className="learned">
               <div className="learned-label">{s.learned}</div>
               <Rich text={level.win[lang]} />
@@ -347,7 +390,11 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
               <button className="btn ghost" onClick={() => setWin(null)}>
                 {s.stay}
               </button>
-              {next !== null && LEVELS[next].island === level.island ? (
+              {terminal ? (
+                <button className="btn run" autoFocus onClick={() => terminal.onSolved(win.stars, bonus)}>
+                  {s.backToIsland} →
+                </button>
+              ) : next !== null && LEVELS[next].island === level.island ? (
                 <button className="btn run" autoFocus onClick={() => onGo(next)}>
                   {s.next} →
                 </button>

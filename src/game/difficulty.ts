@@ -18,3 +18,10 @@ export const RULES: Record<Difficulty, DifficultyRules> = {
 };
 
 export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
+
+export const TIME_BONUS_XP = 15;
+
+/** Hard-mode terminal timer: beating it earns a bonus; running out never locks the terminal. */
+export function timerOutcome(elapsedSec: number, timerSec: number | null): { bonus: boolean; locked: false } {
+  return { bonus: timerSec !== null && elapsedSec < timerSec, locked: false };
+}

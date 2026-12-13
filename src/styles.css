@@ -1464,3 +1464,184 @@ table.data {
 
 .phaser-stage { width: 100%; height: 100%; }
 .phaser-stage canvas { display: block; }
+
+/* ───────────── Platformer ───────────── */
+.game-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--ink);
+  overflow: hidden;
+  touch-action: none;
+}
+.game-screen .phaser-stage {
+  position: absolute;
+  inset: 0;
+}
+.hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  pointer-events: none;
+}
+.hud > * {
+  pointer-events: auto;
+}
+.hud-left,
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hud-right {
+  margin-left: auto;
+}
+.hud-heart {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 0 rgba(30, 42, 74, 0.5));
+}
+.hud-heart.empty {
+  filter: grayscale(1) opacity(0.35);
+}
+.hud-chip,
+.hud-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--white);
+  border: 2.5px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-family: var(--display);
+  font-weight: 700;
+  box-shadow: var(--lift-sm);
+}
+.hud-chip img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.hud-title {
+  margin-left: 8px;
+}
+.hud-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 2.5px solid var(--line);
+  background: var(--white);
+  box-shadow: var(--lift-sm);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 4px;
+}
+.hud-btn img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.game-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  color: var(--white);
+  background: var(--ink);
+  padding: 24px;
+}
+.game-cover .muted {
+  color: #c9d2ea;
+}
+.terminal-overlay {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: var(--sand);
+  z-index: 50;
+}
+.touchpad {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.touch-group {
+  display: flex;
+  gap: 14px;
+  pointer-events: auto;
+}
+.touch-btn {
+  min-width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  border: 3px solid var(--line);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: var(--lift);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 22px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.touch-btn.jump {
+  background: var(--sun);
+}
+.touch-btn.use {
+  background: var(--sea-pale);
+  font-size: 18px;
+}
+.chip.timer {
+  background: var(--sun-pale);
+  font-weight: 700;
+}
+.chip.timer.out {
+  background: var(--coral-pale);
+}
+.xp-pop.bonus {
+  background: var(--sun-pale);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+@media (max-width: 640px) {
+  .hud-title {
+    display: none;
+  }
+}
+.rotate-hint {
+  display: none;
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate-hint {
+    display: block;
+    position: absolute;
+    top: 22%;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--white);
+    font-family: var(--display);
+    font-weight: 700;
+    text-align: center;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+}

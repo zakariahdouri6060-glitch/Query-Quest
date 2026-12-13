@@ -1,3 +1,4 @@
+import type { TrapMode } from './difficulty';
 import { SqlEngine, stripComments, type Cell, type PlanStep, type Table } from './engine';
 import type { Lang, Level } from './levels';
 import { lintMariaDbTraps, type TrapViolation } from './mariadbLinter';
@@ -129,9 +130,14 @@ export function reference(engine: SqlEngine, level: Level) {
   }
 }
 
-export function judge(engine: SqlEngine, level: Level, sql: string, lang: Lang, tableNames: string[]): Verdict {
+/**
+ * trapMode (difficulty): 'on' = only serious traps stop the query (default),
+ * 'warn' = no trap stops the query, it is shown as a warning, 'fatal' = every trap stops it.
+ */
+export function judge(engine: SqlEngine, level: Level, sql: string, lang: Lang, tableNames: string[], opts: { trapMode?: TrapMode } = {}): Verdict {
+  const trapMode = opts.trapMode ?? 'on';
   const trap = lintMariaDbTraps(sql, { ...level.linter, lang });
-  if (trap && trap.deductHp) return { status: 'trap', trap };
+  if (trap && (trapMode === 'fatal' || (trapMode === 'on' && trap.deductHp))) return { status: 'trap', trap };
 
   const ref = reference(engine, level);
   const db = engine.fresh(level.setup);
