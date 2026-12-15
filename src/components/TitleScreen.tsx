@@ -3,6 +3,7 @@ import { DIFFICULTIES, RULES, type Difficulty } from '../game/difficulty';
 import type { Strings } from '../i18n';
 import { ASSETS, assetUrl } from '../world/assets';
 import { useBack } from '../backStack';
+import { isBlank } from '../game/blankMode';
 
 interface Props {
   s: Strings;
@@ -73,6 +74,7 @@ export function TitleScreen({ s, difficulty, choose = false, onChoose, onPlay, o
                       <li>{s.ruleFall(r.fallDamage)}</li>
                       <li>{s.ruleHints(r.hintSteps, r.hintGemCost)}</li>
                       <li>{s.ruleTimer(r.timerSec)}</li>
+                      <li>{s.ruleEditor(isBlank(d))}</li>
                       <li>{s.ruleTraps(r.trapMode)}</li>
                     </ul>
                   </button>
