@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { DB_TABLES, type SqlEngine, type Table, type TableInfo } from '../game/engine';
 import { ISLANDS, LEVELS, type Lang } from '../game/levels';
+import { goalFor, hintsFor, isBlank, starterFor } from '../game/blankMode';
 import { judge, reference, type Verdict } from '../game/judge';
 import type { Progress } from '../store';
 import type { Strings } from '../i18n';
@@ -46,9 +47,10 @@ const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 
 export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplete, onDraft, onTourDone, onTryExample, terminal }: Props) {
   const level = LEVELS[index];
+  const blank = isBlank(p.difficulty);
   const island = ISLANDS[level.island];
   const islandLevels = LEVELS.filter((l) => l.island === level.island);
-  const [sql, setSql] = useState(p.drafts[level.id] ?? level.starter);
+  const [sql, setSql] = useState(p.drafts[level.id] ?? starterFor(level, blank));
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [hints, setHints] = useState(terminal?.visit?.hints ?? 0);
   const [confirmSolution, setConfirmSolution] = useState(false);
@@ -74,7 +76,7 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
 
   // reset per level
   useEffect(() => {
-    setSql(p.drafts[level.id] ?? level.starter);
+    setSql(p.drafts[level.id] ?? starterFor(level, blank));
     setVerdict(null);
     setHints(terminal?.visit?.hints ?? 0);
     setConfirmSolution(false);
@@ -227,7 +229,7 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
               </div>
             </div>
             <p className="goal-text">
-              <Rich text={level.goal[lang]} />
+              <Rich text={goalFor(level, blank)[lang]} />
             </p>
             {mascot?.text && <div className="pip-says">{mascot.text}</div>}
           </section>
@@ -280,7 +282,7 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
               <div className="tab-body">
                 <p className="muted small">{s.starsRule}</p>
                 <ol className="hint-list">
-                  {level.hints.map((h, i) =>
+                  {hintsFor(level, blank).map((h, i) =>
                     i < hints ? (
                       <li key={i} className="hint open">
                         <Rich text={h[lang]} />
@@ -326,7 +328,7 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
               <span className="editor-label">{s.yourQuery}</span>
               <span className="muted small kbd-hint">{s.ctrlEnter}</span>
             </div>
-            <SqlEditor ref={editor} value={sql} onChange={changeSql} onRun={run} schema={schema} />
+            <SqlEditor ref={editor} value={sql} onChange={changeSql} onRun={run} schema={schema} placeholder={s.writeQueryHere} />
             <div className="editor-actions">
               <button className="btn run" onClick={run} disabled={busy} data-tour="run">
                 ▶ {busy ? s.running : s.run}
@@ -335,7 +337,7 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
                 className="btn ghost"
                 onClick={() => {
                   sfx.click();
-                  changeSql(level.starter);
+                  changeSql(starterFor(level, blank));
                   setVerdict(null);
                   setView('target');
                 }}

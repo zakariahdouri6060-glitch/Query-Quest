@@ -31,6 +31,8 @@ export interface Level {
   setup?: string;
   check: Check;
   hints: [L, L];
+  /** Text used instead when the editor starts empty (Normal/Hard), for levels whose task leans on the starter. */
+  blank?: { goal?: L; hints?: [L, L] };
   linter?: LinterOptions;
   win: L;
 }
@@ -70,6 +72,10 @@ export const LEVELS: Level[] = [
     solution: 'SELECT * FROM oficinas;',
     check: { type: 'rows', ordered: false },
     hints: [t('Just press the green Run button (or Ctrl+Enter).', 'Solo pulsa el botón verde Ejecutar (o Ctrl+Enter).'), t('Nothing to change: the query is already correct.', 'No hay que cambiar nada: la consulta ya es correcta.')],
+    blank: {
+      goal: t('Write a query that shows **every column** of every office (table `oficinas`), then press **Run**.', 'Escribe una consulta que muestre **todas las columnas** de todas las oficinas (tabla `oficinas`) y pulsa **Ejecutar**.'),
+      hints: [t('Start with SELECT, then * for all columns.', 'Empieza con SELECT y luego * para todas las columnas.'), t('SELECT * FROM oficinas;', 'SELECT * FROM oficinas;')],
+    },
     win: t('You ran your first query! Each row is one office, each column is one fact about it.', '¡Has ejecutado tu primera consulta! Cada fila es una oficina y cada columna, un dato de ella.'),
   },
   {
@@ -407,6 +413,9 @@ export const LEVELS: Level[] = [
     check: { type: 'state', verify: 'SELECT oficinas, ciudad, region FROM oficinas ORDER BY oficinas' },
     linter: { allowDml: true },
     hints: [t('Run the starter as it is. Why did nothing disappear? Look for a NULL.', 'Ejecuta el código inicial tal cual. ¿Por qué no desaparece nada? Busca un NULL.'), t('Add WHERE oficina IS NOT NULL inside the subquery.', 'Añade WHERE oficina IS NOT NULL dentro de la subconsulta.')],
+    blank: {
+      hints: [t('First try NOT IN with a subquery on empleados.oficina. Why does nothing disappear? Look for a NULL.', 'Prueba primero NOT IN con una subconsulta sobre empleados.oficina. ¿Por qué no desaparece nada? Busca un NULL.'), t('Add WHERE oficina IS NOT NULL inside the subquery.', 'Añade WHERE oficina IS NOT NULL dentro de la subconsulta.')],
+    },
     win: t('NOT IN plus a NULL equals zero rows. Now you know the trap.', 'NOT IN más un NULL da cero filas. Ya conoces la trampa.'),
   },
   {
