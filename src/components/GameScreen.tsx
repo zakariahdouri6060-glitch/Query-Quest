@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBack } from '../backStack';
 import type { SqlEngine } from '../game/engine';
 import { RULES, TIME_BONUS_XP } from '../game/difficulty';
 import { openVisit, withHints, type TerminalMemory } from '../game/terminalMemory';
@@ -106,6 +107,9 @@ export function GameScreen({ island, stageIndex, engine, p, s, lang, actions, on
     setPaused(next);
     bus.emit({ t: 'pause', paused: next });
   };
+
+  // Back closes the terminal, leaves a cleared stage, otherwise pauses / resumes.
+  useBack(() => (terminalLevel ? closeTerminal() : cleared ? onWorld() : togglePause()));
 
   const levelIndex = terminalLevel ? LEVELS.findIndex((l) => l.id === terminalLevel) : -1;
   const isl = ISLANDS[island];

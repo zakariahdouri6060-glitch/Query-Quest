@@ -13,6 +13,7 @@ import { Pip } from './components/Mascot';
 import { TitleScreen } from './components/TitleScreen';
 import { WorldMap } from './components/WorldMap';
 import { SettingsModal } from './components/SettingsModal';
+import { useBack } from './backStack';
 import { hasBossQuiz, stageIdsOf } from './store';
 
 // Phaser is large: load the game only when a stage opens.
@@ -51,6 +52,13 @@ export default function App() {
     sfx.click();
     setRoute(r);
   };
+
+  // Phone Back button: one step up the screen tree; on the title screen nothing handles it, so the app exits.
+  useBack(() => {
+    if (route.name === 'level') go({ name: 'map' });
+    else if (route.name === 'stage' || route.name === 'quiz') go({ name: 'world' });
+    else go({ name: 'title' });
+  }, route.name !== 'title');
 
   if (!ready)
     return (

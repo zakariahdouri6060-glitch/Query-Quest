@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { Strings } from '../i18n';
 import { Pip } from './Mascot';
+import { useBack } from '../backStack';
 
 /** Coach marks: spotlights one [data-tour] element at a time. */
 export function Tour({ s, targets, onDone }: { s: Strings; targets: string[]; onDone: () => void }) {
+  useBack(onDone);
   const [step, setStep] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
 

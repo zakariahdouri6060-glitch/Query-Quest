@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Strings } from '../i18n';
+import { useBack } from '../backStack';
 
 interface Props {
   s: Strings;
@@ -11,6 +12,7 @@ interface Props {
 /** Settings panel: for now one action, wiping the save to replay every level. */
 export function SettingsModal({ s, onClose, onStartOver }: Props) {
   const [confirming, setConfirming] = useState(false);
+  useBack(() => (confirming ? setConfirming(false) : onClose()));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DIFFICULTIES, RULES, type Difficulty } from '../game/difficulty';
 import type { Strings } from '../i18n';
 import { ASSETS, assetUrl } from '../world/assets';
+import { useBack } from '../backStack';
 
 interface Props {
   s: Strings;
@@ -17,6 +18,7 @@ const BADGE: Record<Difficulty, string> = { easy: '🌞', normal: '🛡️', har
 
 export function TitleScreen({ s, difficulty, choose = false, onChoose, onPlay, onPractice }: Props) {
   const [picking, setPicking] = useState(choose);
+  useBack(() => setPicking(false), picking);
 
   const play = () => (difficulty ? onPlay() : setPicking(true));
 

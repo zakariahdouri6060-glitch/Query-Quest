@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { DB_TABLES, type SqlEngine, type Table, type TableInfo } from '../game/engine';
 import { ISLANDS, LEVELS, type Lang } from '../game/levels';
 import { goalFor, hintsFor, isBlank, starterFor } from '../game/blankMode';
+import { useBack } from '../backStack';
 import { judge, reference, type Verdict } from '../game/judge';
 import type { Progress } from '../store';
 import type { Strings } from '../i18n';
@@ -72,6 +73,8 @@ export function LevelScreen({ index, engine, p, s, lang, onBack, onGo, onComplet
     const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
   }, [rules?.timerSec, win]);
+  // Back on the win card: in a terminal it counts as continuing (so the solve is kept), in practice it just closes the card.
+  useBack(() => (win && terminal ? terminal.onSolved(win.stars, bonus) : setWin(null)), !!win);
   const secondsLeft = rules?.timerSec ? Math.max(0, Math.ceil(rules.timerSec - (now - startedAt) / 1000)) : null;
 
   // reset per level
