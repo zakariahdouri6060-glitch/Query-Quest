@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { registerPwa } from './pwa';
 // Fonts ship inside the app so it works offline.
 import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
@@ -18,3 +19,5 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>
 );
+
+registerPwa();
