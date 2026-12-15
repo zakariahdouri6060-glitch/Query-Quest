@@ -18,7 +18,7 @@ A bright, guided SQL game for MariaDB exam practice. Walk Pip the database acros
 
 ## Built with
 
-TypeScript, React, Phaser, CodeMirror, sql.js and Vite. Tested with Vitest.
+TypeScript, React, Phaser, CodeMirror, sql.js and Vite, with Capacitor for the Android app. Tested with Vitest.
 
 ## Run it
 
@@ -29,6 +29,19 @@ npm run build      # static site in dist/
 npm run check      # runs every level's solution through the checker
 npm test           # unit tests
 ```
+
+## Phone app
+
+The website is installable: open it on a phone and choose "Add to Home screen". It then runs full screen and works offline.
+
+The Android app wraps the same build with [Capacitor](https://capacitorjs.com). You need Android Studio (for the Android SDK and its bundled Java). Use Android Studio's Java, because newer system Java versions are too new for Gradle:
+
+```
+set JAVA_HOME=C:\Program Files\Android\Android Studio\jbr
+npm run android:apk     # builds android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Copy `app-debug.apk` to an Android phone and open it to install (allow "install unknown apps" when asked). You can also run `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` with the phone plugged in. `npm run icons` rebuilds the app icon, splash screen and web icons from the Pip artwork.
 
 ## Author
 

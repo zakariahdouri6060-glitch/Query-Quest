@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DIFFICULTIES, RULES, type Difficulty } from '../game/difficulty';
 import type { Strings } from '../i18n';
 import { ASSETS, assetUrl } from '../world/assets';
@@ -20,6 +20,9 @@ const BADGE: Record<Difficulty, string> = { easy: '🌞', normal: '🛡️', har
 export function TitleScreen({ s, difficulty, choose = false, onChoose, onPlay, onPractice }: Props) {
   const [picking, setPicking] = useState(choose);
   useBack(() => setPicking(false), picking);
+  // Focus Play for keyboard players without scrolling: on a short phone screen autoFocus would scroll the page down.
+  const playRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => playRef.current?.focus({ preventScroll: true }), []);
 
   const play = () => (difficulty ? onPlay() : setPicking(true));
 
@@ -33,7 +36,7 @@ export function TitleScreen({ s, difficulty, choose = false, onChoose, onPlay, o
         </h1>
         <p className="title-tag">{s.welcome}</p>
         <div className="title-actions">
-          <button className="btn run big" autoFocus onClick={play}>
+          <button ref={playRef} className="btn run big" onClick={play}>
             ▶ {s.play}
           </button>
           <button className="btn ghost" onClick={() => setPicking(true)}>

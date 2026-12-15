@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Query Quest</string>
+    <string name="title_activity_main">Query Quest</string>
+    <string name="package_name">com.zakariahdouri.queryquest</string>
+    <string name="custom_url_scheme">com.zakariahdouri.queryquest</string>
+</resources>
