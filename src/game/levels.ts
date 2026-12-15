@@ -295,6 +295,9 @@ export const LEVELS: Level[] = [
     check: { type: 'rows', ordered: true },
     linter: { checkLeftJoinWhereTrap: true },
     hints: [t("Add AND s.estado = 'ACTIVA' to the ON line.", "Añade AND s.estado = 'ACTIVA' a la línea del ON."), t('Then in WHERE keep only companies where s.id IS NULL.', 'Después, en el WHERE, quédate solo con las empresas donde s.id IS NULL.')],
+    blank: {
+      hints: [t("Start with SELECT e.nombre FROM EMPRESA e LEFT JOIN SUSCRIPCION s ON e.id = s.id_empresa AND s.estado = 'ACTIVA'. The 'ACTIVA' test goes inside the ON.", "Empieza con SELECT e.nombre FROM EMPRESA e LEFT JOIN SUSCRIPCION s ON e.id = s.id_empresa AND s.estado = 'ACTIVA'. La condición 'ACTIVA' va dentro del ON."), t('Then WHERE s.id IS NULL keeps only the companies with no match, and ORDER BY e.nombre sorts them.', 'Después, WHERE s.id IS NULL deja solo las empresas sin coincidencia, y ORDER BY e.nombre las ordena.')],
+    },
     win: t('This "anti-join" pattern finds things that are missing. It is a classic exam question.', 'Este patrón "anti-join" encuentra lo que falta. Es una pregunta clásica de examen.'),
   },
   {
@@ -311,6 +314,9 @@ export const LEVELS: Level[] = [
     solution: 'SELECT numemp, COUNT(*) AS num_pedidos, SUM(importe) AS total_importe FROM pedidos GROUP BY numemp HAVING SUM(importe) > 30000 ORDER BY total_importe DESC;',
     check: { type: 'rows', ordered: true },
     hints: [t('Add a HAVING line between GROUP BY and ORDER BY.', 'Añade una línea HAVING entre GROUP BY y ORDER BY.'), t('HAVING SUM(importe) > 30000', 'HAVING SUM(importe) > 30000')],
+    blank: {
+      hints: [t('SELECT numemp, COUNT(*) AS num_pedidos, SUM(importe) AS total_importe FROM pedidos GROUP BY numemp, then filter the groups and sort.', 'SELECT numemp, COUNT(*) AS num_pedidos, SUM(importe) AS total_importe FROM pedidos GROUP BY numemp, y después filtra los grupos y ordena.'), t('Filter groups with HAVING SUM(importe) > 30000 (after GROUP BY), then ORDER BY total_importe DESC.', 'Filtra los grupos con HAVING SUM(importe) > 30000 (después del GROUP BY) y luego ORDER BY total_importe DESC.')],
+    },
     win: t('Order to remember: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.', 'Orden para recordar: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.'),
   },
 
@@ -346,6 +352,9 @@ export const LEVELS: Level[] = [
     check: { type: 'state', verify: 'SELECT idfab, idproducto, descripcion, ROUND(precio, 2) AS precio FROM productos ORDER BY idfab, idproducto' },
     linter: { allowDml: true },
     hints: [t('Only the WHERE is missing. Which column holds the maker?', 'Solo falta el WHERE. ¿Qué columna guarda el fabricante?'), t("WHERE idfab = 'aci'", "WHERE idfab = 'aci'")],
+    blank: {
+      hints: [t('UPDATE productos SET precio = ROUND(precio * 1.05, 2) ... and a WHERE. Which column holds the maker?', 'UPDATE productos SET precio = ROUND(precio * 1.05, 2) ... y un WHERE. ¿Qué columna guarda el fabricante?'), t("UPDATE productos SET precio = ROUND(precio * 1.05, 2) WHERE idfab = 'aci';", "UPDATE productos SET precio = ROUND(precio * 1.05, 2) WHERE idfab = 'aci';")],
+    },
     win: t('Look at the table: only the aci rows changed. That is what WHERE protects.', 'Mira la tabla: solo cambiaron las filas de aci. Eso es lo que protege el WHERE.'),
   },
   {
@@ -559,6 +568,10 @@ export const LEVELS: Level[] = [
     check: { type: 'state', verify: 'SELECT * FROM vista_representantes ORDER BY numemp' },
     linter: { allowDdl: true },
     hints: [t('Add contrato to the column list, between oficina and ventas.', 'Añade contrato a la lista de columnas, entre oficina y ventas.'), t('SELECT numemp, nombre, oficina, contrato, ventas', 'SELECT numemp, nombre, oficina, contrato, ventas')],
+    blank: {
+      goal: t("The view `vista_representantes` already exists. Use `ALTER VIEW` so it shows the columns `numemp`, `nombre`, `oficina`, `contrato`, `ventas` (in that order) from `empleados` whose `titulo` is 'Representante'.", "La vista `vista_representantes` ya existe. Usa `ALTER VIEW` para que muestre las columnas `numemp`, `nombre`, `oficina`, `contrato`, `ventas` (en ese orden) de `empleados` cuyo `titulo` sea 'Representante'."),
+      hints: [t('ALTER VIEW vista_representantes AS followed by a normal SELECT.', 'ALTER VIEW vista_representantes AS seguido de un SELECT normal.'), t("ALTER VIEW vista_representantes AS SELECT numemp, nombre, oficina, contrato, ventas FROM empleados WHERE titulo = 'Representante';", "ALTER VIEW vista_representantes AS SELECT numemp, nombre, oficina, contrato, ventas FROM empleados WHERE titulo = 'Representante';")],
+    },
     win: t('CREATE OR REPLACE VIEW and ALTER VIEW both redefine a view.', 'CREATE OR REPLACE VIEW y ALTER VIEW sirven para redefinir una vista.'),
   },
   {
@@ -591,6 +604,10 @@ export const LEVELS: Level[] = [
     solution: "EXPLAIN SELECT numclie, importe FROM pedidos WHERE numemp = 105 AND fechapedido >= '2020-01-01';",
     check: { type: 'explain', mustInclude: ['COVERING INDEX'], queryMust: [/\bpedidos\b/i, /\bnumemp\s*=\s*105\b/i] },
     hints: [t('Just add one word at the very start.', 'Solo añade una palabra al principio del todo.'), t('EXPLAIN SELECT numclie, importe ...', 'EXPLAIN SELECT numclie, importe ...')],
+    blank: {
+      goal: t("The index from the last level is in place. Write `EXPLAIN` followed by this query to check that MariaDB now uses it (`Using index`): `SELECT numclie, importe FROM pedidos WHERE numemp = 105 AND fechapedido >= '2020-01-01'`", "El índice del nivel anterior ya existe. Escribe `EXPLAIN` seguido de esta consulta para comprobar que MariaDB ahora lo usa (`Using index`): `SELECT numclie, importe FROM pedidos WHERE numemp = 105 AND fechapedido >= '2020-01-01'`"),
+      hints: [t('EXPLAIN goes at the very start, before SELECT.', 'EXPLAIN va al principio del todo, antes del SELECT.'), t("EXPLAIN SELECT numclie, importe FROM pedidos WHERE numemp = 105 AND fechapedido >= '2020-01-01';", "EXPLAIN SELECT numclie, importe FROM pedidos WHERE numemp = 105 AND fechapedido >= '2020-01-01';")],
+    },
     win: t('EXPLAIN is how you prove an index works.', 'EXPLAIN es la forma de demostrar que un índice funciona.'),
   },
   {

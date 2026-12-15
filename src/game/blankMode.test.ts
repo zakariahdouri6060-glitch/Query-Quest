@@ -28,7 +28,9 @@ test('goalFor and hintsFor use blank overrides only in blank mode', () => {
 });
 
 describe('no level talks about a pre-written query in blank mode', () => {
-  const STARTER_TALK = /already written|starter|already correct|ya está escrita|código inicial|ya es correcta/i;
+  // Phrases that only make sense when part of the query is already in the editor.
+  const STARTER_TALK =
+    /already written|starter|already correct|ya está escrita|código inicial|ya es correcta|the (ON|WHERE|SELECT|SET) line|línea del|only the \w+ is missing|solo falta|the slow query|consulta lenta|add an? \w+ line|añade una línea|column list|lista de columnas|one word|una palabra|the (comment|placeholder|blank)|\/\*/i;
   const texts = (l: Level) => [goalFor(l, true), ...hintsFor(l, true)].flatMap((x) => [x.en, x.es]);
   test.each(LEVELS.map((l) => [l.id, l] as const))('%s', (_id, l) => {
     for (const t of texts(l)) expect(t).not.toMatch(STARTER_TALK);
