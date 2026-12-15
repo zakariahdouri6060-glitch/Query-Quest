@@ -30,6 +30,10 @@ npm run check      # runs every level's solution through the checker
 npm test           # unit tests
 ```
 
+## Author
+
+Made by Zakaria Hdouri. More of my work: https://zakariahdouri6060-glitch.github.io/
+
 ## License
 
 [MIT](LICENSE) © 2026 Zakaria Hdouri
