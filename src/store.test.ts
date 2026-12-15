@@ -58,3 +58,25 @@ test('firstOpenStage returns the first land not yet cleared, or the last one', a
   const all = ['1-1', '1-2', '1-3'].reduce((p, id) => withStageCleared(p, id), load(null));
   expect(firstOpenStage(all, 1)).toBe(2);
 });
+
+test('resetProgress keeps lang/sound/tourDone and clears the rest', async () => {
+  const { load, resetProgress } = await import('./store');
+  const before = {
+    ...load(null),
+    lang: 'es' as const, sound: false, tourDone: true, xp: 120, gems: 9, difficulty: 'hard' as const,
+    levels: { s1: 3 }, drafts: { s1: 'x' }, stages: { '0-1': { solved: ['s1'], cleared: true } },
+    streak: { count: 4, last: '2026-12-14' }, quizzes: { 0: 3 },
+  };
+  const p = resetProgress(before);
+  expect(p.lang).toBe('es');
+  expect(p.sound).toBe(false);
+  expect(p.tourDone).toBe(true);
+  expect(p.xp).toBe(0);
+  expect(p.gems).toBe(0);
+  expect(p.difficulty).toBeNull();
+  expect(p.levels).toEqual({});
+  expect(p.drafts).toEqual({});
+  expect(p.stages).toEqual({});
+  expect(p.quizzes).toEqual({});
+  expect(p.streak).toEqual({ count: 0, last: '' });
+});

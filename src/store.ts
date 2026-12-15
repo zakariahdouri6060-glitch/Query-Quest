@@ -48,6 +48,9 @@ export function load(raw: string | null): Progress {
   return initial();
 }
 
+/** A fresh save for replaying everything; keeps language, sound and the finished tour. */
+export const resetProgress = (p: Progress): Progress => ({ ...initial(), lang: p.lang, sound: p.sound, tourDone: true });
+
 const loadSaved = () => load(localStorage.getItem(KEY));
 
 /** Spend gems; null when there are not enough. */
@@ -99,7 +102,7 @@ export function useProgress() {
     });
   }, []);
 
-  const reset = useCallback(() => setP({ ...initial(), lang: p.lang, sound: p.sound, tourDone: true }), [p.lang, p.sound]);
+  const reset = useCallback(() => setP(resetProgress), []);
 
   const setDifficulty = useCallback((difficulty: Difficulty) => setP((prev) => ({ ...prev, difficulty })), []);
   const addGems = useCallback((n: number) => setP((prev) => ({ ...prev, gems: prev.gems + n })), []);

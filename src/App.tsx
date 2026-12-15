@@ -12,6 +12,7 @@ import { Sandbox } from './components/Sandbox';
 import { Pip } from './components/Mascot';
 import { TitleScreen } from './components/TitleScreen';
 import { WorldMap } from './components/WorldMap';
+import { SettingsModal } from './components/SettingsModal';
 import { hasBossQuiz, stageIdsOf } from './store';
 
 // Phaser is large: load the game only when a stage opens.
@@ -30,6 +31,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [route, setRoute] = useState<Route>({ name: 'title' });
+  const [settings, setSettings] = useState(false);
   const s = STRINGS[p.lang];
 
   useEffect(() => {
@@ -102,24 +104,15 @@ export default function App() {
             <button className="icon-btn" aria-label={s.sound} aria-pressed={p.sound} onClick={() => update((x) => ({ ...x, sound: !x.sound }))}>
               {p.sound ? '🔊' : '🔇'}
             </button>
+            <button className="icon-btn" aria-label={s.settings} onClick={() => setSettings(true)}>
+              ⚙️
+            </button>
           </div>
         </nav>
       )}
 
       {route.name === 'map' && (
-        <>
-          <MapScreen p={p} s={s} lang={p.lang} onLevel={(i) => go({ name: 'level', index: i })} onQuiz={(island) => go({ name: 'quiz', island })} />
-          <footer className="foot">
-            <button
-              className="link small"
-              onClick={() => {
-                if (confirm(s.resetConfirm)) reset();
-              }}
-            >
-              {s.resetProgress}
-            </button>
-          </footer>
-        </>
+        <MapScreen p={p} s={s} lang={p.lang} onLevel={(i) => go({ name: 'level', index: i })} onQuiz={(island) => go({ name: 'quiz', island })} />
       )}
       {route.name === 'title' && (
         <TitleScreen
@@ -183,6 +176,17 @@ export default function App() {
       )}
       {route.name === 'notebook' && <Notebook p={p} s={s} lang={p.lang} onLevel={(i) => go({ name: 'level', index: i })} />}
       {route.name === 'sandbox' && <Sandbox engine={engine} s={s} lang={p.lang} initial={route.initial} />}
+      {settings && (
+        <SettingsModal
+          s={s}
+          onClose={() => setSettings(false)}
+          onStartOver={() => {
+            reset();
+            setSettings(false);
+            setRoute({ name: 'title', choose: true });
+          }}
+        />
+      )}
     </div>
   );
 }
